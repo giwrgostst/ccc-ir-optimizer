@@ -46,17 +46,7 @@ translator result.ir           Ada back end             ->  result.ada
 | common-subexpression elimination | in `y = a + b; z = a + b;` the second becomes `z = y` |
 | dead-code elimination | an assignment to a variable that is never read is removed |
 
-## Limitations (reported as such)
-
-| not done | why |
-| --- | --- |
-| inlining | the CCC front end already inlines on request (`-oinline`); the first version of this project did it wrongly and ran the called function twice |
-| strength reduction (`x * 4` to `x << 2`) | the translator's Ada back end stops on a shift of a signed variable, so the optimized program could no longer be translated |
-| optimizing floating-point values, arrays, pointers, structs or globals, or a local whose address is taken (`&x`) | these can change through pointers or calls; proving a change safe would need alias analysis, so the optimizer leaves them as they are |
-| moving a division out of a loop | if the loop runs zero times, the moved division could divide by zero where the original program does not |
-| the hardware step | the course server (ccc.cs.uowm.gr/ccc) did not respond, so the optimized programs were translated to Ada but not to VHDL/Verilog |
-
-## Results
+## Main results
 
 The test programs are the eight sample programs of the course and `tests/cases.c`, written to exercise
 each transformation and the situations where it must not apply.
@@ -95,6 +85,16 @@ each transformation and the situations where it must not apply.
    every program, in both modes (`results/ada_changes.txt` shows the changes). The translator stops on
    a shift of a signed variable (`a << 2`) even without optimization; in `cases.c` the optimizer folds
    those shifts, so only its optimized IR translates completely.
+
+## Limitations (reported as such)
+
+| not done | why |
+| --- | --- |
+| inlining | the CCC front end already inlines on request (`-oinline`); the first version of this project did it wrongly and ran the called function twice |
+| strength reduction (`x * 4` to `x << 2`) | the translator's Ada back end stops on a shift of a signed variable, so the optimized program could no longer be translated |
+| optimizing floating-point values, arrays, pointers, structs or globals, or a local whose address is taken (`&x`) | these can change through pointers or calls; proving a change safe would need alias analysis, so the optimizer leaves them as they are |
+| moving a division out of a loop | if the loop runs zero times, the moved division could divide by zero where the original program does not |
+| the hardware step | the course server (ccc.cs.uowm.gr/ccc) did not respond, so the optimized programs were translated to Ada but not to VHDL/Verilog |
 
 ## Reading the CCC IR
 
