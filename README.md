@@ -85,6 +85,23 @@ each transformation and the situations where it must not apply.
    every program, in both modes (`results/ada_changes.txt` shows the changes). The translator stops on
    a shift of a signed variable (`a << 2`) even without optimization; in `cases.c` the optimizer folds
    those shifts, so only its optimized IR translates completely.
+7. **The hardware is faster and slightly smaller.** The Ada of `pythagoras_test`, before and after
+   optimization (region-based), went through the course back end on ccc.cs.uowm.gr/ccc: Ada compile, HLS
+   and HDL Maker (VHDL, `mp` structure, synchronous reset, no checks), with the same options for both. In
+   the generated circuit one FSM state is one clock cycle (`tests/hw_stats.py`, `results/hardware_stats.txt`):
+
+   | | before | after |
+   | --- | --- | --- |
+   | `init_arrays`, inner loop | 18 cycles per iteration | **11 cycles per iteration** |
+   | `init_arrays`, whole run (100 x 100) | about 180,700 cycles | **about 111,300 cycles (-38%)** |
+   | `task2`, inner loop | 22 cycles (13 on the short path) | 20 cycles (11) |
+   | `task5` | 11 registers, 2 multipliers | 9 registers, 1 multiplier |
+   | whole design | 123 states, 72 registers, 77 operators | 122 states, 69 registers, 79 operators |
+
+   The gain in hardware is larger than in software (13%) because HLS runs the operations of a state in
+   parallel: once the invariant products leave the loop, its body needs fewer states. The cycle counts come
+   from the FSM, not from the server's cycle-accurate C simulator, which could not be used: its generated C
+   applies some register transfers twice (a loop counter advances by 2) and runs past its arrays.
 
 ## Limitations (reported as such)
 
@@ -94,7 +111,7 @@ each transformation and the situations where it must not apply.
 | strength reduction (`x * 4` to `x << 2`) | the translator's Ada back end stops on a shift of a signed variable, so the optimized program could no longer be translated |
 | optimizing floating-point values, arrays, pointers, structs or globals, or a local whose address is taken (`&x`) | these can change through pointers or calls; proving a change safe would need alias analysis, so the optimizer leaves them as they are |
 | moving a division out of a loop | if the loop runs zero times, the moved division could divide by zero where the original program does not |
-| the hardware step | the course server (ccc.cs.uowm.gr/ccc) did not respond, so the optimized programs were translated to Ada but not to VHDL/Verilog |
+| hardware for every program | only `pythagoras_test`, the program with the largest software gain, went through the back end (result 7) |
 
 ## Reading the CCC IR
 
@@ -129,6 +146,7 @@ ccc-ir-optimizer/
     cases.c, cases.ir   test program and its IR
     native_cases.c      runs cases.c as C with the interpreter's inputs
     run_mutation.sh     mutation test: mutants.txt, applied by mutate.py
+    hw_stats.py         compares the VHDL of two back-end runs (states, registers, operators, FSM)
   results/              logs of the runs
 ```
 
@@ -147,6 +165,10 @@ CCC=<ccc> tests/run_tests.sh <ccc>/tests/*.c tests/cases.c
 CCC=<ccc> tests/run_mutation.sh                     # after run_tests.sh
 gcc -fwrapv -O2 tests/native_cases.c -o native_cases && ./native_cases 200
 ```
+
+Hardware: rename the package of the optimized Ada (`package region`) to the program name, upload both Ada files
+to ccc.cs.uowm.gr/ccc (Step 1 Compile Ada, Step 2 HLS, Step 3 HDL Maker, the same options for both), download the
+results and run `python tests/hw_stats.py <original> <optimized>`.
 
 ## Author and license
 
