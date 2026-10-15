@@ -150,4 +150,4 @@ gcc -fwrapv -O2 tests/native_cases.c -o native_cases && ./native_cases 200
 
 ## Author and license
 
-George David Tsitlauri, Department of Informatics and Telecommunications, University of Thessaly, Lamia, Greece. MIT license ([LICENSE](LICENSE)).
+George David Tsitlauri, Department of Informatics and Telecommunications, University of Thessaly, Greece. MIT license ([LICENSE](LICENSE)).
